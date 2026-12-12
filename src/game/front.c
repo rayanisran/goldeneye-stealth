@@ -7289,7 +7289,11 @@ void init_menu0D_missioncomplete(void)
     tab_prev_selected = 0;
     load_walletbond();
     load_briefing_text_for_stage();
+#ifdef GE_STEALTH
+    if (stealthNewBest())
+#else
     if (g_NewCheatUnlocked)
+#endif
     {
         sndPlaySfx(g_musicSfxBufferPtr, RARELOGO_SFX, 0);
     }

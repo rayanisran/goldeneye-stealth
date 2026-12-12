@@ -768,6 +768,11 @@ static Gfx *trophy(Gfx *gdl, s32 x, s32 y, s32 points)
     return microcode_constructor(gdl);      /* back to the text's own setup */
 }
 
+s32 stealthNewBest(void)
+{
+    return s_resLevel >= 0 && s_resBest;
+}
+
 /* Stealth beside Time, Best beside Best Time (bestY) */
 Gfx *stealthReportRender(Gfx *gdl, s32 bestY)
 {

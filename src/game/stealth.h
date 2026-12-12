@@ -36,6 +36,7 @@ void stealthStageCompleted(void);
 s32  stealthStageStatus(s32 levelid, s32 difficulty);
 
 /* front.c: the score on the statistics page, and each difficulty's best. */
+s32  stealthNewBest(void);              /* the end screen plays the new cheat sound */
 Gfx *stealthReportRender(Gfx *gdl, s32 bestY);
 Gfx *stealthDifficultyRender(Gfx *gdl, s32 levelid);
 

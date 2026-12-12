@@ -25,6 +25,10 @@ def without(anchor):
     return anchor, lambda m: "#ifndef GE_STEALTH\n" + m.group(0) + OFF
 
 
+def instead(anchor, code):
+    return anchor, lambda m: ON + code + "#else\n" + m.group(0) + OFF
+
+
 def line(text):
     return r"^" + re.escape(text) + r"[^\n]*\n"
 
@@ -70,6 +74,7 @@ HOOKS = {
         before(line("    text = langGet(getStringID(LTITLE, TITLE_STR_105_TIME));"),
                "    DL = stealthReportRender(DL, y2 + 0xA9);\n"),
         after(line("    targettime = solo_target_time_array["), "    targettime = 0;   /* no Target row */\n"),
+        instead(r"^    if \(g_NewCheatUnlocked\)\n", "    if (stealthNewBest())\n"),   # the sound
         without(r"^    if \(g_NewCheatUnlocked\) \{\n(?:        [^\n]*\n)+    \}\n"),   # "[New Cheat Available]"
         before(r"^    /\*\*\n     \* Draw the checkmark for completed difficulties\.\n",
                "    DL = stealthDifficultyRender(DL, mission_folder_setup_entries[briefingpage].mission_num);\n"),
