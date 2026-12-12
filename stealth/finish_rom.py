@@ -1,7 +1,7 @@
 """Turn build_n64.sh's output into a ROM for a flash cart or an emulator:
 16 MB, the 16K EEPROM header (scores), the default controller settings.
 
-  python infiltration/finish_rom.py IN.z64 OUT.z64 [--tokens=-level_33]"""
+  python stealth/finish_rom.py IN.z64 OUT.z64 [--tokens=-level_33]"""
 import argparse
 import pathlib
 import sys

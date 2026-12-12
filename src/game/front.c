@@ -54,8 +54,8 @@
 #endif
 #ifdef GE_RANDOMIZER
 #include "rando.h"
-#ifdef GE_INFILTRATION
-#include "infiltration.h"
+#ifdef GE_STEALTH
+#include "stealth.h"
 #endif
 #endif
 
@@ -3164,7 +3164,7 @@ s32 get_highest_unlocked_difficulty_for_level(s32 arg0)
     if (mission_folder_setup_entries[pull_and_display_text_for_folder_a0(arg0)].stage_id >= 0)
     {
         num = DIFFICULTY_00;
-#ifdef GE_INFILTRATION
+#ifdef GE_STEALTH
         num = DIFFICULTY_007;
 #endif
         if (fileIs007ModeUnlocked(selected_folder_num) || get_debug_007_unlock_flag())
@@ -3853,8 +3853,8 @@ Gfx *constructor_menu08_difficulty(Gfx *DL)
 
     DL = frontAddPreviousTabText(DL);
 
-#ifdef GE_INFILTRATION
-    DL = infilDifficultyRender(DL, mission_folder_setup_entries[briefingpage].mission_num);
+#ifdef GE_STEALTH
+    DL = stealthDifficultyRender(DL, mission_folder_setup_entries[briefingpage].mission_num);
 #endif
     /**
      * Draw the checkmark for completed difficulties.
@@ -7179,8 +7179,8 @@ s32 frontCompleteAllObjectivesAliveSuccess(void)
 {
     s32 i;
 
-#ifdef GE_INFILTRATION
-    if (infilDetected())
+#ifdef GE_STEALTH
+    if (stealthDetected())
     {
         return 0;
     }
@@ -7245,8 +7245,8 @@ Gfx * constructor_menu0C_missionfailed(Gfx *DL)
         text = langGet(getStringID(LTITLE, TITLE_STR_100_KIA)); // KILLED IN ACTION*
         phi_v1 = 0x78000000 | 0xFF;
     }
-#ifdef GE_INFILTRATION
-    else if (infilDetected())
+#ifdef GE_STEALTH
+    else if (stealthDetected())
     {
         text = (char *)" DETECTED\n";
         phi_v1 = 0x78000000 | 0xFF;
@@ -7484,8 +7484,8 @@ Gfx *constructor_menu0D_missioncomplete(Gfx *DL)
     y2 = 0;
     textMeasure(&y2, &x2, text, ptrFontZurichBoldChars, ptrFontZurichBold, 0);
 
-#ifdef GE_INFILTRATION
-    DL = infilReportRender(DL);
+#ifdef GE_STEALTH
+    DL = stealthReportRender(DL);
 #endif
     text = langGet(getStringID(LTITLE, TITLE_STR_105_TIME)); //Time:*
     x = 0x37;
@@ -7517,11 +7517,13 @@ Gfx *constructor_menu0D_missioncomplete(Gfx *DL)
     y = 0xA7;
     DL = frontPrintText(DL, &x, &y, stagename, ptrFontZurichBoldChars, ptrFontZurichBold, 0xFF, viGetX(), viGetY(), 0, 0);
 
+#ifndef GE_STEALTH
     if (g_NewCheatUnlocked) {
         stagename[0] = '\0';
         sprintf(stagename, "     [%s]", langGet(getStringID(LTITLE, TITLE_STR_275_NEWCHEATAVAILABLE))); //New Cheat Available
         DL = frontPrintText(DL, &x, &y, stagename, ptrFontZurichBoldChars, ptrFontZurichBold, 0xA00000FF, viGetX(), viGetY(), 0, 0);
     }
+#endif
 
 
     if ((targettime > 0) && (selected_difficulty != DIFFICULTY_007)) {

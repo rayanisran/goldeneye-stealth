@@ -1,10 +1,10 @@
 #!/bin/bash
-# GoldenEye Infiltration for the N64, built on Linux or WSL from your own ROM:
-#   bash infiltration/build_n64.sh BASEROM.z64 OUT.z64
+# GoldenEye Stealth for the N64, built on Linux or WSL from your own ROM:
+#   bash stealth/build_n64.sh BASEROM.z64 OUT.z64
 #
 # The original decomp + the randomizer's game.patch (no seed, so the randomizer
 # stays off; it brings the 16K EEPROM support and the 1.2 default controls)
-# + infiltration.c and its hooks. Needs what randomizer/n64/build_base.sh
+# + stealth.c and its hooks. Needs what randomizer/n64/build_base.sh
 # needs, and that script run once (it sets up ~/ge-n64: compiler and assets).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -24,14 +24,14 @@ cd "$WORK"
 git checkout -q -f "$UPSTREAM"
 git apply "$REPO/randomizer/n64/game.patch"
 python3 "$HERE/hooks.py" . --n64
-for f in rando infiltration; do
+for f in rando stealth; do
     tr -d '\r' < "$REPO/src/game/$f.c" > src/game/$f.c
     tr -d '\r' < "$REPO/src/game/$f.h" > src/game/$f.h
 done
 tr -d '\r' < "$REPO/randomizer/n64/rando_load.c" > src/rando_load.c
 
-DEFS="-DVERSION_US -DLANG_US -DREFRESH_NTSC -DLEFTOVERDEBUG -DLEFTOVERSPECTRUM -DBUGFIX_R0 -DBYTEMATCH -DGE_RANDOMIZER -DGE_INFILTRATION $EXTRA_DEFS"
-LOG=/tmp/ge-infil-build.log
+DEFS="-DVERSION_US -DLANG_US -DREFRESH_NTSC -DLEFTOVERDEBUG -DLEFTOVERSPECTRUM -DBUGFIX_R0 -DBYTEMATCH -DGE_RANDOMIZER -DGE_STEALTH $EXTRA_DEFS"
+LOG=/tmp/ge-stealth-build.log
 make -j"${JOBS:-$(nproc)}" VERSION=US COMPARE=0 "LCDEFS=$DEFS" > $LOG 2>&1 \
     || make -j"${JOBS:-$(nproc)}" VERSION=US COMPARE=0 "LCDEFS=$DEFS" > $LOG 2>&1 \
     || { grep -E "Error|error|undefined|\*\*\*" $LOG | head -20; FAILED=1; }
@@ -42,6 +42,6 @@ if [ -z "$FAILED" ]; then
 fi
 [ -n "$FAILED" ] || { cp build/u/ge007.u.z64 "$OUT"; cp build/u/ge007.u.map "$OUT.map" 2>/dev/null || true
                       echo "$OUT (compressed data $RZ of $DATA_ROOM bytes)"; }
-rm -f src/rando_load.c src/game/infiltration.c src/game/infiltration.h
+rm -f src/rando_load.c src/game/stealth.c src/game/stealth.h
 git checkout -q -f "$UPSTREAM"
 [ -z "$FAILED" ]

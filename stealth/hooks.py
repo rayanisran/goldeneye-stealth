@@ -1,16 +1,16 @@
-"""Puts Infiltration's calls into the game's source (src/game/*.c).
+"""Puts Stealth's calls into the game's source (src/game/*.c).
 
 The PC port and the original decomp (the N64 ROM) have the same code around
 every place, so one script serves both trees. Both already carry the
 randomizer's hooks, which some of these sit beside.
 
-    python infiltration/hooks.py TREE [--n64]
+    python stealth/hooks.py TREE [--n64]
 """
 import re
 import sys
 from pathlib import Path
 
-ON, OFF = "#ifdef GE_INFILTRATION\n", "#endif\n"
+ON, OFF = "#ifdef GE_STEALTH\n", "#endif\n"
 
 
 def after(anchor, code):
@@ -21,52 +21,57 @@ def before(anchor, code):
     return anchor, lambda m: ON + code + OFF + m.group(0)
 
 
+def without(anchor):
+    return anchor, lambda m: "#ifndef GE_STEALTH\n" + m.group(0) + OFF
+
+
 def line(text):
     return r"^" + re.escape(text) + r"[^\n]*\n"
 
 
-INCLUDE = after(line('#include "rando.h"'), '#include "infiltration.h"\n')
+INCLUDE = after(line('#include "rando.h"'), '#include "stealth.h"\n')
 
 HOOKS = {
     "lv.c": [
         INCLUDE,
-        after(line("    randoStageLoad(stage);"), "    infilStageLoad(stage);\n"),
-        after(line("    randoTick();"), "    infilTick();\n"),
+        after(line("    randoStageLoad(stage);"), "    stealthStageLoad(stage);\n"),
+        after(line("    randoTick();"), "    stealthTick();\n"),
         after(line("    gDPSetScissor(DL++, G_SC_NON_INTERLACE, 0, 0, viGetX(), viGetY());"),
-              "    DL = infilRender(DL);\n"),
+              "    DL = stealthRender(DL);\n"),
     ],
     "file.c": [
         INCLUDE,
-        before(line("    if (-1 < briefingpage && randoStageCompleted("), "    infilStageCompleted();\n"),
+        before(line("    if (-1 < briefingpage && randoStageCompleted("), "    stealthStageCompleted();\n"),
     ],
     "file2.c": [
         INCLUDE,
         before(line("        if (randoStageStatus(levelid, difficulty, &randostatus))"),
-               "        return infilStageStatus(levelid, difficulty);   /* every level is open */\n"),
+               "        return stealthStageStatus(levelid, difficulty);   /* every level is open */\n"),
     ],
     "objective_status.c": [
         INCLUDE,
         after(r"^    int objective;\n(?=\s*\n    for \(objective = 0; objective < objectiveGetCount)",
-              "    if (infilDetected())\n    {\n        return FALSE;   /* the points ran out */\n    }\n"),
+              "    if (stealthDetected())\n    {\n        return FALSE;   /* the points ran out */\n    }\n"),
     ],
     "propobj.c": [
         INCLUDE,
-        before(line("\t\t\t\t\tbottom_pad->timer += g_ClockTimer;"), "\t\t\t\t\tinfilSeen(INFIL_BY_CAMERA);\n"),
+        before(line("\t\t\t\t\tbottom_pad->timer += g_ClockTimer;"), "\t\t\t\t\tstealthSeen(STEALTH_BY_CAMERA);\n"),
         after(r"playerProp2->pos\.f\[1\]\) != 0\)\)[^\n]*\n\s*\{\n\s*obj->flags \|= PROPFLAG_INMOTION;\n",
-              "\t\t\t\t\t\t\tinfilSeen(INFIL_BY_TURRET);\n"),
+              "\t\t\t\t\t\t\tstealthSeen(STEALTH_BY_TURRET);\n"),
     ],
     "front.c": [
         INCLUDE,
         after(line("        num = DIFFICULTY_00;"), "        num = DIFFICULTY_007;\n"),
         before(line("    if (mission_failed_or_aborted || g_isBondKIA)"),
-               "    if (infilDetected())\n    {\n        return 0;\n    }\n"),
+               "    if (stealthDetected())\n    {\n        return 0;\n    }\n"),
         before(line("    else if (mission_failed_or_aborted)"),
-               "    else if (infilDetected())\n    {\n        text = (char *)\" DETECTED\\n\";\n"
+               "    else if (stealthDetected())\n    {\n        text = (char *)\" DETECTED\\n\";\n"
                "        phi_v1 = 0x78000000 | 0xFF;\n    }\n"),
         before(line("    text = langGet(getStringID(LTITLE, TITLE_STR_105_TIME));"),
-               "    DL = infilReportRender(DL);\n"),
+               "    DL = stealthReportRender(DL);\n"),
+        without(r"^    if \(g_NewCheatUnlocked\) \{\n(?:        [^\n]*\n)+    \}\n"),   # "[New Cheat Available]"
         before(r"^    /\*\*\n     \* Draw the checkmark for completed difficulties\.\n",
-               "    DL = infilDifficultyRender(DL, mission_folder_setup_entries[briefingpage].mission_num);\n"),
+               "    DL = stealthDifficultyRender(DL, mission_folder_setup_entries[briefingpage].mission_num);\n"),
     ],
 }
 
@@ -78,7 +83,7 @@ def main():
         raw = path.read_bytes()
         crlf = b"\r\n" in raw
         src = raw.decode("utf-8", "surrogateescape").replace("\r\n", "\n")
-        if "GE_INFILTRATION" in src:
+        if "GE_STEALTH" in src:
             sys.exit(f"{path}: already hooked")
         for anchor, put in hooks:
             src, n = re.subn(anchor, put, src, flags=re.M)
@@ -91,7 +96,7 @@ def main():
             src = path.read_text()
             anchor = f"      build/OUTCODE/src/game/rando.o (.{sec});\n"
             assert src.count(anchor) == 1, path
-            path.write_text(src.replace(anchor, anchor + anchor.replace("rando.o", "infiltration.o")), newline="\n")
+            path.write_text(src.replace(anchor, anchor + anchor.replace("rando.o", "stealth.o")), newline="\n")
     print("hooks in place")
 
 

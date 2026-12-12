@@ -1,5 +1,5 @@
 /*
- * GoldenEye Infiltration (see infiltration.h).
+ * GoldenEye Stealth (see stealth.h).
  *
  * "Seen" = an enemy has spotted Bond and has a clear line to him right now.
  * Spotting is the game's own: a guard notices Bond by its field of view, its
@@ -15,9 +15,9 @@
 #include <bondtypes.h>
 #include <PR/gbi.h>
 #include <gbi_extension.h>
-#include "infiltration.h"
+#include "stealth.h"
 
-#ifdef GE_INFILTRATION
+#ifdef GE_STEALTH
 
 #include <string.h>
 #include "bondview.h"
@@ -70,7 +70,7 @@ static s32 s_ticks;             /* time in play, 60ths */
 static s32 s_clock;             /* the game's mission time at the last tick */
 static s32 s_seenNow;           /* seen this frame */
 static s32 s_alert;             /* a guard has Bond in mind */
-static s32 s_prop;              /* bits: INFIL_BY_CAMERA, INFIL_BY_TURRET since the last tick */
+static s32 s_prop;              /* bits: STEALTH_BY_CAMERA, STEALTH_BY_TURRET since the last tick */
 static s32 s_lastSeer;          /* guard slot that saw Bond last */
 static s32 s_next;              /* where the next frame's search starts */
 static s32 s_failed;            /* 0 points: kept until the next level, for the report */
@@ -87,9 +87,9 @@ typedef struct
     char magic[4];              /* "GEIF" */
     u32  version;
     u32  best[LEVELS][DIFFS];   /* 0 = none, else (points + 1) << 20 | (0xFFFFF - time in 1/10 s) */
-} InfilScores;                  /* bigger = better: points first, then the shorter time */
+} StealthScores;                  /* bigger = better: points first, then the shorter time */
 
-static InfilScores s_scores;
+static StealthScores s_scores;
 static s32 s_scoresLoaded;
 
 static u32 scorePack(s32 points, s32 ticks)
@@ -106,7 +106,7 @@ static s32 scorePoints(u32 score)
 
 #ifdef PORT
 
-static void infilLog(const char *fmt, ...)
+static void stealthLog(const char *fmt, ...)
 {
     char line[256], stamp[32];
     time_t now = time(NULL);
@@ -116,12 +116,12 @@ static void infilLog(const char *fmt, ...)
     va_start(ap, fmt);
     vsnprintf(line, sizeof(line), fmt, ap);
     va_end(ap);
-    if (getenv("GE_INFIL_DEBUG"))
+    if (getenv("GE_STEALTH_DEBUG"))
     {
-        osSyncPrintf("INFIL: %s", line);
+        osSyncPrintf("STEALTH: %s", line);
     }
-    MAKE_DIR(sysResolvePath("$S/infiltration"));
-    f = fopen(sysResolvePath("$S/infiltration/log.txt"), "a");
+    MAKE_DIR(sysResolvePath("$S/stealth"));
+    f = fopen(sysResolvePath("$S/stealth/log.txt"), "a");
     if (f != NULL)
     {
         strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S", localtime(&now));
@@ -132,7 +132,7 @@ static void infilLog(const char *fmt, ...)
 
 static void scoresRead(void)
 {
-    FILE *f = fopen(sysResolvePath("$S/infiltration/scores.bin"), "rb");
+    FILE *f = fopen(sysResolvePath("$S/stealth/scores.bin"), "rb");
 
     if (f != NULL)
     {
@@ -146,11 +146,11 @@ static void scoresRead(void)
 
 static void scoresWrite(void)
 {
-    FILE *f = fopen(sysResolvePath("$S/infiltration/scores.bin"), "wb");
+    FILE *f = fopen(sysResolvePath("$S/stealth/scores.bin"), "wb");
 
     if (f == NULL)
     {
-        infilLog("can't write scores.bin\n");
+        stealthLog("can't write scores.bin\n");
         return;
     }
     fwrite(&s_scores, sizeof(s_scores), 1, f);
@@ -164,7 +164,7 @@ static void scoresWrite(void)
 #define EEP_BLOCK 64
 #define EEP_16K   2             /* osEepromProbe: EEPROM_TYPE_16K */
 
-static u64 s_shadow[sizeof(InfilScores) / 8];   /* what the EEPROM holds */
+static u64 s_shadow[sizeof(StealthScores) / 8];   /* what the EEPROM holds */
 
 static void scoresRead(void)
 {
@@ -299,7 +299,7 @@ static s32 guardsSeeBond(void)
     return FALSE;
 }
 
-void infilSeen(s32 by)
+void stealthSeen(s32 by)
 {
     s_prop |= 1 << by;
 }
@@ -313,23 +313,23 @@ static void logSummary(const char *how)
 {
     s32 i;
 
-    infilLog("level %d difficulty %d %s: %d points, %d.%d s, spotted %d times\n", s_level, s_diff, how, s_points,
+    stealthLog("level %d difficulty %d %s: %d points, %d.%d s, spotted %d times\n", s_level, s_diff, how, s_points,
              s_ticks / 60, s_ticks % 60 / 6, s_spotted);
     if (s_byCamera || s_byTurret)
     {
-        infilLog("    ticks lost to cameras %d, turrets %d\n", s_byCamera, s_byTurret);
+        stealthLog("    ticks lost to cameras %d, turrets %d\n", s_byCamera, s_byTurret);
     }
     for (i = 0; i < 64; i++)
     {
         if (s_byBody[i] != 0)
         {
-            infilLog("    ticks lost to body %d: %d\n", i, s_byBody[i]);
+            stealthLog("    ticks lost to body %d: %d\n", i, s_byBody[i]);
         }
     }
 }
 #endif
 
-void infilStageLoad(s32 stage)
+void stealthStageLoad(s32 stage)
 {
     s32 i;
 
@@ -360,7 +360,7 @@ void infilStageLoad(s32 stage)
         return;                 /* the title, the credits: the last result stays for the report */
     }
     s_level = mission_folder_setup_entries[i].mission_num;
-    s_points = INFIL_POINTS;
+    s_points = STEALTH_POINTS;
     s_ticks = 0;
     s_clock = -1;
     s_lastSeer = 0;
@@ -382,7 +382,7 @@ void infilStageLoad(s32 stage)
 #endif
 }
 
-#if defined(PORT) || defined(INFIL_TEST_PAD)
+#if defined(PORT) || defined(STEALTH_TEST_PAD)
 static void testWarp(f32 x, f32 z, StandTile *tile)
 {
     f32 h = stanGetPositionYValue(tile, x, z);
@@ -401,7 +401,7 @@ static void testWarp(f32 x, f32 z, StandTile *tile)
 #ifdef PORT
 extern void exit(int);
 
-/* test (GE_INFIL_TOUR): stand in front of every camera and turret, guards ignored */
+/* test (GE_STEALTH_TOUR): stand in front of every camera and turret, guards ignored */
 static void tourTick(void)
 {
     static s32 last = -1;
@@ -431,7 +431,7 @@ static void tourTick(void)
 
             if (a == 0)
             {
-                infilLog("  tour: %s %d at %d %d\n", obj->type == PROPDEF_CCTV ? "camera" : "turret", k,
+                stealthLog("  tour: %s %d at %d %d\n", obj->type == PROPDEF_CCTV ? "camera" : "turret", k,
                          (s32)p->pos.x, (s32)p->pos.z);
             }
             pos.f[0] = p->pos.x + cosf(a * 0.785398f) * d;
@@ -444,7 +444,7 @@ static void tourTick(void)
         }
         return;
     }
-    infilLog("  tour: done, %d devices\n", n);
+    stealthLog("  tour: done, %d devices\n", n);
     exit(0);
 }
 #endif
@@ -465,7 +465,7 @@ static void failTick(void)
     }
 }
 
-void infilTick(void)
+void stealthTick(void)
 {
     s32 prop = s_prop, before = s_seenNow, guard;
 
@@ -490,11 +490,11 @@ void infilTick(void)
         s_started = TRUE;
         s_diff = lvlGetSelectedDifficulty();
 #ifdef PORT
-        if (getenv("GE_INFIL_POINTS"))
+        if (getenv("GE_STEALTH_POINTS"))
         {
-            s_points = atoi(getenv("GE_INFIL_POINTS"));   /* test: start with fewer */
+            s_points = atoi(getenv("GE_STEALTH_POINTS"));   /* test: start with fewer */
         }
-        infilLog("level %d difficulty %d: play starts\n", s_level, s_diff);
+        stealthLog("level %d difficulty %d: play starts\n", s_level, s_diff);
 #endif
     }
     if (getMissiontimer() == s_clock)
@@ -506,9 +506,9 @@ void infilTick(void)
     s_clock = getMissiontimer();
     s_ticks += g_ClockTimer;
 #ifdef PORT
-    if (getenv("GE_INFIL_WIN") && s_ticks / 60 >= atoi(getenv("GE_INFIL_WIN")))
+    if (getenv("GE_STEALTH_WIN") && s_ticks / 60 >= atoi(getenv("GE_STEALTH_WIN")))
     {
-        infilStageCompleted();   /* test: completed after this many seconds */
+        stealthStageCompleted();   /* test: completed after this many seconds */
         bossReturnTitleStage();
         s_level = -1;
         return;
@@ -516,23 +516,23 @@ void infilTick(void)
 #endif
     guard = guardsSeeBond();
 #ifdef PORT
-    if (getenv("GE_INFIL_GOTO") && s_ticks >= 180 && s_ticks < 180 + g_ClockTimer)
+    if (getenv("GE_STEALTH_GOTO") && s_ticks >= 180 && s_ticks < 180 + g_ClockTimer)
     {
-        PadRecord *pad = &g_CurrentSetup.pads[atoi(getenv("GE_INFIL_GOTO"))];   /* test: go to this pad */
+        PadRecord *pad = &g_CurrentSetup.pads[atoi(getenv("GE_STEALTH_GOTO"))];   /* test: go to this pad */
 
-        infilLog("  goto %d %d\n", (s32)pad->pos.x, (s32)pad->pos.z);
+        stealthLog("  goto %d %d\n", (s32)pad->pos.x, (s32)pad->pos.z);
         testWarp(pad->pos.x, pad->pos.z, pad->stan);
     }
-    if (getenv("GE_INFIL_TOUR"))
+    if (getenv("GE_STEALTH_TOUR"))
     {
         guard = FALSE;
         tourTick();
     }
 #endif
-#ifdef INFIL_TEST_PAD
+#ifdef STEALTH_TEST_PAD
     if (s_ticks >= 180 && s_ticks < 180 + g_ClockTimer)
     {
-        PadRecord *pad = &g_CurrentSetup.pads[INFIL_TEST_PAD];   /* test ROM: go to this pad */
+        PadRecord *pad = &g_CurrentSetup.pads[STEALTH_TEST_PAD];   /* test ROM: go to this pad */
 
         testWarp(pad->pos.x, pad->pos.z, pad->stan);
     }
@@ -546,15 +546,15 @@ void infilTick(void)
     if (!before)
     {
         s_spotted++;
-        infilLog("    seen at %d.%d s by %s %d, %d points\n", s_ticks / 60, s_ticks % 60 / 6,
-                 guard ? "body" : prop & (1 << INFIL_BY_CAMERA) ? "camera" : "turret",
+        stealthLog("    seen at %d.%d s by %s %d, %d points\n", s_ticks / 60, s_ticks % 60 / 6,
+                 guard ? "body" : prop & (1 << STEALTH_BY_CAMERA) ? "camera" : "turret",
                  guard ? g_ChrSlots[s_lastSeer].bodynum : 0, s_points);
     }
     if (guard)
     {
         s_byBody[g_ChrSlots[s_lastSeer].bodynum & 63] += g_ClockTimer;
     }
-    else if (prop & (1 << INFIL_BY_CAMERA))
+    else if (prop & (1 << STEALTH_BY_CAMERA))
     {
         s_byCamera += g_ClockTimer;
     }
@@ -573,12 +573,12 @@ void infilTick(void)
     }
 }
 
-s32 infilDetected(void)
+s32 stealthDetected(void)
 {
     return s_failed;
 }
 
-void infilStageCompleted(void)
+void stealthStageCompleted(void)
 {
     u32 score;
 
@@ -603,7 +603,7 @@ void infilStageCompleted(void)
     }
 }
 
-s32 infilStageStatus(s32 levelid, s32 difficulty)
+s32 stealthStageStatus(s32 levelid, s32 difficulty)
 {
     if (levelid < 0 || levelid >= LEVELS || difficulty < 0 || difficulty >= DIFFS)
     {
@@ -663,7 +663,7 @@ static Gfx *bar(Gfx *gdl, s32 x0, s32 y0, s32 x1, s32 y1, u32 ink)
     return gdl;
 }
 
-Gfx *infilRender(Gfx *gdl)
+Gfx *stealthRender(Gfx *gdl)
 {
     static char line[32];
     u32 ink;
@@ -687,7 +687,7 @@ Gfx *infilRender(Gfx *gdl)
     gdl = bar(gdl, x - 1, y + 14, x + w + 1, y + 19, 0x000000A0);
     if (s_points > 0)
     {
-        gdl = bar(gdl, x, y + 15, x + 1 + s_points * (w - 1) / INFIL_POINTS, y + 18, ink);
+        gdl = bar(gdl, x, y + 15, x + 1 + s_points * (w - 1) / STEALTH_POINTS, y + 18, ink);
     }
     line[0] = '\0';
     putNum(line, s_points);
@@ -746,13 +746,17 @@ static Gfx *trophy(Gfx *gdl, s32 x, s32 y, s32 points)
 {
     gDPPipeSync(gdl++);
     gDPSetCombineLERP(gdl++, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, TEXEL0);
-    if (points >= GOLD)
+    if (points >= STEALTH_POINTS)
+    {
+        gDPSetPrimColor(gdl++, 0, 0, 0xA8, 0xF0, 0xFF, 0xFF);   /* platinum: never seen */
+    }
+    else if (points >= GOLD)
     {
         gDPSetPrimColor(gdl++, 0, 0, 0xFF, 0xD0, 0x28, 0xFF);
     }
     else if (points >= SILVER)
     {
-        gDPSetPrimColor(gdl++, 0, 0, 0xE4, 0xE8, 0xF0, 0xFF);
+        gDPSetPrimColor(gdl++, 0, 0, 0xD4, 0xD4, 0xD8, 0xFF);
     }
     else
     {
@@ -764,7 +768,7 @@ static Gfx *trophy(Gfx *gdl, s32 x, s32 y, s32 points)
     return microcode_constructor(gdl);      /* back to the text's own setup */
 }
 
-Gfx *infilReportRender(Gfx *gdl)
+Gfx *stealthReportRender(Gfx *gdl)
 {
     static char line[48];
     u32 best;
@@ -773,36 +777,28 @@ Gfx *infilReportRender(Gfx *gdl)
     {
         return gdl;
     }
-#ifdef PORT
-    if (getenv("GE_INFIL_NEWCHEAT"))
-    {
-        extern s32 g_NewCheatUnlocked;
-
-        g_NewCheatUnlocked = TRUE;      /* test: the longest Time row */
-    }
-#endif
-    /* above the Time row: "[New Cheat Available]" and "(Best Time)" run to the right of it and of Target */
+    /* Best shares the Time row: hooks.py takes out the "[New Cheat Available]" that was there */
     best = s_scores.best[s_resLevel][s_resDiff];
-    gdl = text(gdl, 0xE2, 0x81, "Stealth:", 0x000000FF);
+    gdl = text(gdl, 0xE2, 0x99, "Stealth:", 0x000000FF);
     line[0] = '\0';
     putNum(line, s_resPoints);
-    gdl = text(gdl, 0x116, 0x81, line, 0x000000FF);
-    gdl = trophy(gdl, 0x137, 0x7F, s_resPoints);
+    gdl = text(gdl, 0x116, 0x99, line, 0x000000FF);
+    gdl = trophy(gdl, 0x137, 0x97, s_resPoints);
     if (best != 0)
     {
-        gdl = text(gdl, 0xE2, 0x8F, "Best:", 0x000000FF);
+        gdl = text(gdl, 0xE2, 0xA7, "Best:", 0x000000FF);
         line[0] = '\0';
         putNum(line, scorePoints(best));
-        gdl = text(gdl, 0x116, 0x8F, line, 0x000000FF);
+        gdl = text(gdl, 0x116, 0xA7, line, 0x000000FF);
         if (s_resBest)
         {
-            gdl = text(gdl, 0x138, 0x8F, "New best", 0xA00000FF);
+            gdl = text(gdl, 0x138, 0xA7, "New best", 0xA00000FF);
         }
     }
     return gdl;
 }
 
-Gfx *infilDifficultyRender(Gfx *gdl, s32 levelid)
+Gfx *stealthDifficultyRender(Gfx *gdl, s32 levelid)
 {
     static char line[48];
     s32 d;
@@ -830,4 +826,4 @@ Gfx *infilDifficultyRender(Gfx *gdl, s32 levelid)
     return gdl;
 }
 
-#endif /* GE_INFILTRATION */
+#endif /* GE_STEALTH */

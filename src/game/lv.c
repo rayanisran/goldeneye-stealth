@@ -65,8 +65,8 @@
 #include "frametiming.h"
 #include "chr.h"
 #include "rando.h"
-#ifdef GE_INFILTRATION
-#include "infiltration.h"
+#ifdef GE_STEALTH
+#include "stealth.h"
 #endif
 
 // bss
@@ -328,8 +328,8 @@ void lvlStageLoad(s32 stage)
 
 #ifdef GE_RANDOMIZER
     randoStageLoad(stage);
-#ifdef GE_INFILTRATION
-    infilStageLoad(stage);
+#ifdef GE_STEALTH
+    stealthStageLoad(stage);
 #endif
 #endif
 
@@ -408,7 +408,7 @@ void lvlStageLoad(s32 stage)
          * Not compiled without PORT; no effect unless the env var is set. */
         {
             const char *sm = getenv("GE_STARTMENU");
-#ifdef GE_INFILTRATION
+#ifdef GE_STEALTH
             /* test: GE_STARTMENU_ONCE=1 uses it at boot only, so a level ends on its report */
             static s32 smUsed;
 
@@ -971,8 +971,8 @@ Gfx* lvlRender(Gfx* DL)
     DL = randoMirrorEnd(DL);
 #endif
     gDPSetScissor(DL++, G_SC_NON_INTERLACE, 0, 0, viGetX(), viGetY());
-#ifdef GE_INFILTRATION
-    DL = infilRender(DL);
+#ifdef GE_STEALTH
+    DL = stealthRender(DL);
 #endif
 
     return DL;
@@ -1120,8 +1120,8 @@ void lvlManageMpGame(void)
 
 #ifdef GE_RANDOMIZER
     randoTick();
-#ifdef GE_INFILTRATION
-    infilTick();
+#ifdef GE_STEALTH
+    stealthTick();
 #endif
 #endif
 

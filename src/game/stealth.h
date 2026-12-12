@@ -1,8 +1,8 @@
-#ifndef _INFILTRATION_H_
-#define _INFILTRATION_H_
+#ifndef _STEALTH_H_
+#define _STEALTH_H_
 
 /*
- * GoldenEye Infiltration: every solo level, every difficulty, with 1000
+ * GoldenEye Stealth: every solo level, every difficulty, with 1000
  * stealth points. One goes for every 1/60 s an enemy sees Bond; at 0 the
  * mission fails. Shared by the PC port and the N64 ROM.
  */
@@ -10,35 +10,35 @@
 #include <ultra64.h>
 #include <bondtypes.h>
 
-#ifdef GE_INFILTRATION
+#ifdef GE_STEALTH
 
-#define INFIL_POINTS 1000
+#define STEALTH_POINTS 1000
 
-/* who is looking (infilSeen, and the log) */
-#define INFIL_BY_GUARD   0
-#define INFIL_BY_CAMERA  1
-#define INFIL_BY_TURRET  2
+/* who is looking (stealthSeen, and the log) */
+#define STEALTH_BY_GUARD   0
+#define STEALTH_BY_CAMERA  1
+#define STEALTH_BY_TURRET  2
 
 /* lv.c lvlStageLoad / lvlManageMpGame: a stage loads; once per frame. */
-void infilStageLoad(s32 stage);
-void infilTick(void);
+void stealthStageLoad(s32 stage);
+void stealthTick(void);
 /* lv.c, last thing in a frame: the counter, top left. */
-Gfx *infilRender(Gfx *gdl);
+Gfx *stealthRender(Gfx *gdl);
 
 /* propobj.c: a camera or turret has Bond in view this frame. */
-void infilSeen(s32 by);
+void stealthSeen(s32 by);
 
 /* objective_status.c, front.c: TRUE = the points ran out, the mission failed. */
-s32  infilDetected(void);
+s32  stealthDetected(void);
 /* file.c end_of_mission_briefing: the level was completed. */
-void infilStageCompleted(void);
+void stealthStageCompleted(void);
 /* file2.c: every level and difficulty is open; completed = has a score. */
-s32  infilStageStatus(s32 levelid, s32 difficulty);
+s32  stealthStageStatus(s32 levelid, s32 difficulty);
 
 /* front.c: the score on the statistics page, and each difficulty's best. */
-Gfx *infilReportRender(Gfx *gdl);
-Gfx *infilDifficultyRender(Gfx *gdl, s32 levelid);
+Gfx *stealthReportRender(Gfx *gdl);
+Gfx *stealthDifficultyRender(Gfx *gdl, s32 levelid);
 
-#endif /* GE_INFILTRATION */
+#endif /* GE_STEALTH */
 
-#endif /* _INFILTRATION_H_ */
+#endif /* _STEALTH_H_ */
