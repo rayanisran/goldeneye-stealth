@@ -699,31 +699,107 @@ Gfx *infilRender(Gfx *gdl)
     return gdl;
 }
 
-static const char *medal(s32 points)
+/* the medals: one 32x32 trophy (high nibble = shade, low = alpha), tinted */
+static union
 {
-    return points >= GOLD ? "GOLD" : points >= SILVER ? "SILVER" : "BRONZE";
+    u32 px[32 * 32 / 4];
+    u64 align;                  /* the RDP loads textures from 8-byte addresses */
+} s_trophy = {
+    {
+        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000303, 0x03030303, 0x03030303, 0x03030303, 0x03030303, 0x03030000, 0x00000000,
+        0x00000000, 0x00001F6F, 0x6F6F6F6F, 0x6F6F6F6F, 0x6F5F5F5F, 0x4F4F4F4F, 0x4F1F0000, 0x00000000,
+        0x00000000, 0x00003FDF, 0xDFDFDFDF, 0xDFDFDFDF, 0xDFBFBFAF, 0x9F9F9F9F, 0x9F2F0000, 0x00000000,
+        0x00000000, 0x020A4FDF, 0xDFDFDFDF, 0xDFDFDFDF, 0xDFBFBFAF, 0x9F9F9F9F, 0x9F3F0A02, 0x00000000,
+        0x00000003, 0x0E7FCFAF, 0xAFAFAFAF, 0xAFAFAFAF, 0xAF9F9F9F, 0x8F8F8F8F, 0x8F9F5F0E, 0x03000000,
+        0x0000010D, 0x8FDFDFCF, 0xCFCFDFDF, 0xDFCFCFCF, 0xCFBFBFAF, 0x9F9F9F9F, 0x9F9F9F6F, 0x0D010000,
+        0x0000054F, 0xDFDFDF9F, 0x9FDFFFFF, 0xFFDFDFDF, 0xDFBFBFAF, 0x9F9F9F6F, 0x7F9F9F9F, 0x3F050000,
+        0x0000089F, 0xDFDF5F0D, 0x2FDFFFFF, 0xFFDFDFDF, 0xDFBFBFAF, 0x9F9F9F2F, 0x0D4F9F9F, 0x6F080000,
+        0x000008AF, 0xDFCF0F01, 0x0DCFFFFF, 0xFFDFDFDF, 0xDFBFBFAF, 0x9F9F9F0D, 0x010E8F9F, 0x7F080000,
+        0x0000089F, 0xDFDF3F0B, 0x0B8FFFFF, 0xFFDFDFDF, 0xDFBFBFAF, 0x9F9F6F0B, 0x0B2F9F9F, 0x7F080000,
+        0x0000065F, 0xDFDFCF7F, 0x3F6FFFFF, 0xFFDFDFDF, 0xDFBFBFAF, 0x9F9F4F2F, 0x5F9F9F9F, 0x4F060000,
+        0x0000010E, 0xAFDFDFDF, 0xDFDFFFFF, 0xFFDFDFDF, 0xDFBFBFAF, 0x9F9F9F9F, 0x9F9F9F7F, 0x0E010000,
+        0x00000005, 0x1F9FDFDF, 0xDFDFFFFF, 0xFFDFDFDF, 0xDFBFBFAF, 0x9F9F9F9F, 0x9F9F7F1F, 0x05000000,
+        0x00000000, 0x040D3F6F, 0x8F7F7FEF, 0xEFDFDFDF, 0xDFBFBFAF, 0x9F5F5F6F, 0x5F2F0D04, 0x00000000,
+        0x00000000, 0x00000305, 0x06060EAF, 0xDFDFDFDF, 0xDFBFBFAF, 0x8F0E0606, 0x05030000, 0x00000000,
+        0x00000000, 0x00000000, 0x0000074F, 0xDFDFDFDF, 0xDFBFBFAF, 0x3F070000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x0000000D, 0x6FDFDFDF, 0xDFBFBF5F, 0x0D000000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x00000002, 0x0B1FBFDF, 0xDF9F1F0B, 0x02000000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x00000000, 0x0008AFDF, 0xDF8F0800, 0x00000000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x00000000, 0x0008AFDF, 0xDF8F0800, 0x00000000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x00000203, 0x0309AFDF, 0xDF8F0903, 0x03020000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x0000085F, 0x6F6FBFDF, 0xDFAF5F5F, 0x3F080000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x000008AF, 0xDFDFDFDF, 0xDFBFBFAF, 0x8F080000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x08080CAF, 0xDFDFDFDF, 0xDFBFBFAF, 0x8F0C0808, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x2F7F7F9F, 0x9F9F9F9F, 0x9F9F9F8F, 0x8F6F6F2F, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x3FDFDFDF, 0xDFDFDFDF, 0xDFBFBFAF, 0x9F9F9F2F, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x3FDFDFDF, 0xDFDFDFDF, 0xDFBFBFAF, 0x9F9F9F2F, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x3FDFDFDF, 0xDFDFDFDF, 0xDFBFBFAF, 0x9F9F9F2F, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x1F3F3F3F, 0x3F3F3F3F, 0x3F3F3F3F, 0x2F2F2F1F, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    }
+};
+
+/* 16x16 in the menus' 440x330 space: every pixel averages 2x2 texels */
+static Gfx *trophy(Gfx *gdl, s32 x, s32 y, s32 points)
+{
+    gDPPipeSync(gdl++);
+    gDPSetCombineLERP(gdl++, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, TEXEL0);
+    if (points >= GOLD)
+    {
+        gDPSetPrimColor(gdl++, 0, 0, 0xFF, 0xD0, 0x28, 0xFF);
+    }
+    else if (points >= SILVER)
+    {
+        gDPSetPrimColor(gdl++, 0, 0, 0xE4, 0xE8, 0xF0, 0xFF);
+    }
+    else
+    {
+        gDPSetPrimColor(gdl++, 0, 0, 0xD8, 0x80, 0x40, 0xFF);
+    }
+    gDPLoadTextureBlock(gdl++, s_trophy.px, G_IM_FMT_IA, G_IM_SIZ_8b, 32, 32, 0, G_TX_NOMIRROR | G_TX_CLAMP,
+                        G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+    gSPTextureRectangle(gdl++, x << 2, y << 2, (x + 16) << 2, (y + 16) << 2, G_TX_RENDERTILE, 16, 16, 2 << 10, 2 << 10);
+    return microcode_constructor(gdl);      /* back to the text's own setup */
 }
 
 Gfx *infilReportRender(Gfx *gdl)
 {
     static char line[48];
+    u32 best;
 
     if (s_resLevel < 0)
     {
         return gdl;
     }
-    strcpy(line, "Stealth: ");
-    putNum(line, s_resPoints);
-    strcat(line, "   ");
-    strcat(line, medal(s_resPoints));
-    gdl = text(gdl, 0xB4, 0x8F, line, 0x000000FF);
-    strcpy(line, s_resBest ? "New best" : "Best: ");
-    if (!s_resBest)
+#ifdef PORT
+    if (getenv("GE_INFIL_NEWCHEAT"))
     {
-        putNum(line, scorePoints(s_scores.best[s_resLevel][s_resDiff]) < 0 ? 0
-                         : scorePoints(s_scores.best[s_resLevel][s_resDiff]));
+        extern s32 g_NewCheatUnlocked;
+
+        g_NewCheatUnlocked = TRUE;      /* test: the longest Time row */
     }
-    return text(gdl, 0xB4, 0xA7, line, s_resBest ? 0xA00000FF : 0x000000FF);
+#endif
+    /* above the Time row: "[New Cheat Available]" and "(Best Time)" run to the right of it and of Target */
+    best = s_scores.best[s_resLevel][s_resDiff];
+    gdl = text(gdl, 0xE2, 0x81, "Stealth:", 0x000000FF);
+    line[0] = '\0';
+    putNum(line, s_resPoints);
+    gdl = text(gdl, 0x116, 0x81, line, 0x000000FF);
+    gdl = trophy(gdl, 0x137, 0x7F, s_resPoints);
+    if (best != 0)
+    {
+        gdl = text(gdl, 0xE2, 0x8F, "Best:", 0x000000FF);
+        line[0] = '\0';
+        putNum(line, scorePoints(best));
+        gdl = text(gdl, 0x116, 0x8F, line, 0x000000FF);
+        if (s_resBest)
+        {
+            gdl = text(gdl, 0x138, 0x8F, "New best", 0xA00000FF);
+        }
+    }
+    return gdl;
 }
 
 Gfx *infilDifficultyRender(Gfx *gdl, s32 levelid)
@@ -744,9 +820,8 @@ Gfx *infilDifficultyRender(Gfx *gdl, s32 levelid)
         {
             line[0] = '\0';
             putNum(line, scorePoints(best));
-            strcat(line, "  ");
-            strcat(line, medal(scorePoints(best)));
             gdl = text(gdl, 0x128, d * 0x1E + 0xAE, line, 0x000000FF);
+            gdl = trophy(gdl, 0x14A, d * 0x1E + 0xB3, scorePoints(best));
             line[0] = '\0';
             putTime(line, 0xFFFFF - (s32)(best & 0xFFFFF));
             gdl = text(gdl, 0x128, d * 0x1E + 0xBB, line, 0x000000FF);

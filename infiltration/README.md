@@ -16,7 +16,7 @@ Cameras and drone guns count. Unarmed people and your allies don't.
 
 Your best score and time for each level and difficulty are on the difficulty page. All levels are open from the start.
 
-| Medal | Points left |
+| Trophy | Points left |
 |---|---|
 | Gold | 800 |
 | Silver | 500 |
