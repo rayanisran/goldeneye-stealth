@@ -1,5 +1,6 @@
 """Turn build_n64.sh's output into a ROM for a flash cart or an emulator:
-16 MB, the 16K EEPROM header (scores), the default controller settings.
+16 MB, the default controller settings. The game ID stays GoldenEye's own: flash
+carts pick the save chip by it, and the scores fit in that chip (stealth.c).
 
   python stealth/finish_rom.py IN.z64 OUT.z64 [--tokens=-level_33]"""
 import argparse
@@ -22,11 +23,12 @@ rom = bytearray(base) + bytes(n.ROM_SIZE - len(base))
 rom[n.TOKEN_ROM:n.TOKEN_ROM + n.TOKEN_LEN] = a.tokens.encode("ascii").ljust(n.TOKEN_LEN, b"\0")
 block = n.defaults_block({"timer": False})
 rom[n.DEFAULTS_ROM:n.DEFAULTS_ROM + len(block)] = block
-rom[0x3C:0x3E] = b"ED"
-rom[0x3F] = 0x20                # 16K EEPROM
+if rom[0x3B:0x3F] != b"NGEE":
+    sys.exit("the game ID isn't GoldenEye's: flash carts wouldn't save the scores")
 crc = n.cic6102_crc(rom)
 rom[0x10:0x14], rom[0x14:0x18] = crc[0].to_bytes(4, "big"), crc[1].to_bytes(4, "big")
-bad = [b for b in n.check(bytes(rom)) if b != "no seed"]   # no seed = the randomizer stays off
+# no seed = the randomizer stays off, so its 16K EEPROM isn't needed either
+bad = [b for b in n.check(bytes(rom)) if b != "no seed" and "EEPROM" not in b]
 if bad:
     sys.exit("; ".join(bad))
 pathlib.Path(a.out).write_bytes(rom)

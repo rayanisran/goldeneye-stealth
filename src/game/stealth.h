@@ -10,9 +10,16 @@
 #include <ultra64.h>
 #include <bondtypes.h>
 
+struct save_data;
+
 #ifdef GE_STEALTH
 
 #define STEALTH_POINTS 1000
+
+/* The N64 keeps everything in GoldenEye's own 4K EEPROM (stealth.c). */
+#if !defined(PORT) || defined(STEALTH_TEST_EEPROM)
+#define STEALTH_EEPROM
+#endif
 
 /* who is looking (stealthSeen, and the log) */
 #define STEALTH_BY_GUARD   0
@@ -34,6 +41,12 @@ s32  stealthDetected(void);
 void stealthStageCompleted(void);
 /* file2.c: every level and difficulty is open; completed = has a score. */
 s32  stealthStageStatus(s32 levelid, s32 difficulty);
+#ifdef STEALTH_EEPROM
+/* file2.c: the folders without their times, and the one set of times they share. */
+void stealthFoldersRead(struct save_data *saves);
+void stealthFolderWrite(struct save_data *save, s32 slot);
+struct save_data *stealthTimes(void);
+#endif
 
 /* front.c: the score on the statistics page, and each difficulty's best. */
 s32  stealthNewBest(void);              /* the end screen plays the new cheat sound */

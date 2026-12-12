@@ -35,6 +35,25 @@ def line(text):
 
 INCLUDE = after(line('#include "rando.h"'), '#include "stealth.h"\n')
 
+EEP_ON = "#ifdef STEALTH_EEPROM\n"
+TIMES = "        save = stealthTimes();   /* the folders share their times */\n"
+
+
+def eeprom(anchor, code, keep=""):
+    """code at the anchor's place (keep: `anchor` stays, after it)"""
+    return anchor, lambda m: EEP_ON + code + (OFF + m.group(0) if keep else "#else\n" + m.group(0) + OFF)
+
+
+OFFSET = line("        offset = ((difficulty * max_level) + levelid) * 10;")
+EEPROM = [   # file2.c: stealth.c's layout of the save chip
+    eeprom(r"^            joyGamePakLongWrite\(\(\(\(u32\)\(\(save - &saves[^\n]*\n",
+           "            stealthFolderWrite(save, (s32)(save - &saves[SAVESLOT1]));\n"),
+    eeprom(line("        joyGamePakLongRead(4, &saves, sizeof(save_data) * 5);"),
+           "        stealthFoldersRead(saves);\n"),
+    eeprom(OFFSET + r"(?=[^}]*\{[^}]*time = )", TIMES, keep="y"),
+    eeprom(OFFSET + r"(?=[^}]*\{[^}]*save->times\[index\] &= )", TIMES, keep="y"),
+]
+
 HOOKS = {
     "lv.c": [
         INCLUDE,
@@ -51,7 +70,7 @@ HOOKS = {
         INCLUDE,
         before(line("        if (randoStageStatus(levelid, difficulty, &randostatus))"),
                "        return stealthStageStatus(levelid, difficulty);   /* every level is open */\n"),
-    ],
+    ] + EEPROM,
     "objective_status.c": [
         INCLUDE,
         after(r"^    int objective;\n(?=\s*\n    for \(objective = 0; objective < objectiveGetCount)",

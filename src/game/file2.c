@@ -98,7 +98,11 @@ void fileWriteSave(save_data *save)
             SAVELOG("fileWriteSave slot=%d block=%d size=%d bitflags=%02x crc=%08x,%08x\n",
                     slot, (int)((((u32)(slot * 0x60)) >> 3) + 4), (int)sizeof(save_data),
                     save->completion_bitflags, save->chksum1, save->chksum2);
+#ifdef STEALTH_EEPROM
+            stealthFolderWrite(save, (s32)(save - &saves[SAVESLOT1]));
+#else
             joyGamePakLongWrite((((u32)((save - &saves[SAVESLOT1]) * 0x60) >> 3) + 4), save, sizeof(save_data)); // 0x60 = sizeof(save_data) be sure to manually update if save changes
+#endif
         }
         else
         {
@@ -250,6 +254,9 @@ s32 fileGetSaveStageDifficultyTime(save_data* save, LEVEL_SOLO_SEQUENCE levelid,
             return 0;
         }
 
+#ifdef STEALTH_EEPROM
+        save = stealthTimes();   /* the folders share their times */
+#endif
         offset = ((difficulty * max_level) + levelid) * 10; //startbit
         index = (offset >> 3);
 
@@ -307,6 +314,9 @@ void fileSetDifficultyStageTime(save_data *save, LEVEL_SOLO_SEQUENCE levelid, DI
             newtime = 0x3ff;
         }
 
+#ifdef STEALTH_EEPROM
+        save = stealthTimes();   /* the folders share their times */
+#endif
         offset = ((difficulty * max_level) + levelid) * 10; //startbit
         index = (offset >> 3);
 
@@ -577,7 +587,11 @@ void fileValidateSaves(void)
         }
 
         // Block read 5 saves starting at address 4th byte (? bug: address must be multiple of 8 - return is -1)
+#ifdef STEALTH_EEPROM
+        stealthFoldersRead(saves);
+#else
         joyGamePakLongRead(4, &saves, sizeof(save_data) * 5);
+#endif
 
         for (i = SAVESLOT1; i != SAVESLOTRAMROM; i++) //only != matches
         {

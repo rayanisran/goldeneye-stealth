@@ -24,6 +24,7 @@
 #include "boss.h"
 #include "chr.h"
 #include "chraction.h"
+#include "file.h"
 #include "fr.h"
 #include "front.h"
 #include "joy.h"
@@ -130,6 +131,10 @@ static void stealthLog(const char *fmt, ...)
     }
 }
 
+#endif
+
+#ifndef STEALTH_EEPROM
+
 static void scoresRead(void)
 {
     FILE *f = fopen(sysResolvePath("$S/stealth/scores.bin"), "rb");
@@ -159,36 +164,117 @@ static void scoresWrite(void)
 
 #else
 
-/* The game's own saves fill the first 64 blocks: the scores go after them, in
- * the 16K EEPROM the ROM header asks for. Without one they last until power-off. */
-#define EEP_BLOCK 64
-#define EEP_16K   2             /* osEepromProbe: EEPROM_TYPE_16K */
+/*
+ * GoldenEye's own chip, a 4K EEPROM: 64 blocks of 8 bytes. (Flash carts pick
+ * the chip by the game's ID, so the ROM can't count on a bigger one.) The game
+ * fills it all, mostly with best times: 76 bytes in each of 5 folder slots.
+ * Here the folders share one set of times, which leaves room for the scores:
+ *
+ *   blocks 0-3     the game's own header
+ *   blocks 4-18    5 folder slots, 3 blocks each: all but the times
+ *   blocks 19-62   EepScores
+ */
+#define EEP_FOLDERS      4
+#define EEP_FOLDER_SIZE  24
+#define EEP_SCORES       19
+#define SCORE_BITS       27     /* points + 1: 10, time in 1/10 s: 17 (3.6 hours) */
+#define TIME_MAX         0x1FFFF
 
-static u64 s_shadow[sizeof(StealthScores) / 8];   /* what the EEPROM holds */
+typedef struct
+{
+    char magic[4];              /* "GES1" */
+    u8   scores[LEVELS * DIFFS * SCORE_BITS / 8];
+    u8   times[sizeof(((save_data *)0)->times)];
+    u8   unused[2];
+} EepScores;
+
+#define EEP_BLOCKS (sizeof(EepScores) / 8)
+typedef char eepFits[EEP_SCORES + EEP_BLOCKS <= 64 && sizeof(EepScores) % 8 == 0 ? 1 : -1];
+
+void fileGenerateCRC(u8 *addressA, u8 *addressB, save_data *retval);   /* crc.c */
+
+static u64 s_eep[EEP_BLOCKS], s_shadow[EEP_BLOCKS];   /* s_shadow: what the EEPROM holds */
+static s32 s_eepOk;
+static save_data s_times;       /* only its times are used */
+
+static u32 bitsGet(u8 *p, s32 bit, s32 n)
+{
+    u32 v = 0;
+
+    for (; n > 0; n--, bit++)
+    {
+        v = v << 1 | (p[bit >> 3] >> (7 - (bit & 7)) & 1);
+    }
+    return v;
+}
+
+static void bitsPut(u8 *p, s32 bit, s32 n, u32 v)
+{
+    for (bit += n - 1; n > 0; n--, bit--, v >>= 1)
+    {
+        p[bit >> 3] = (p[bit >> 3] & ~(0x80 >> (bit & 7))) | ((v & 1) << (7 - (bit & 7)));
+    }
+}
 
 static void scoresRead(void)
 {
-    if (joyGamePakProbe() == EEP_16K)
+    EepScores *e = (EepScores *)s_eep;
+    s32 i, points;
+
+    s_eepOk = joyGamePakProbe() != 0;
+    if (!s_eepOk)
     {
-        joyGamePakLongRead(EEP_BLOCK, (u8 *)s_shadow, sizeof(s_shadow));
-        memcpy(&s_scores, s_shadow, sizeof(s_scores));
+        return;                 /* no chip: kept until power-off */
     }
+    joyGamePakLongRead(EEP_SCORES, (u8 *)s_shadow, sizeof(s_shadow));
+    memcpy(s_eep, s_shadow, sizeof(s_eep));
+    if (memcmp(e->magic, "GES1", 4) != 0)
+    {
+        return;
+    }
+    for (i = 0; i < LEVELS * DIFFS; i++)
+    {
+        points = (s32)bitsGet(e->scores, i * SCORE_BITS, 10) - 1;
+        if (points >= 0 && points <= STEALTH_POINTS)
+        {
+            s_scores.best[i / DIFFS][i % DIFFS] =
+                (u32)(points + 1) << 20 | (0xFFFFF - bitsGet(e->scores, i * SCORE_BITS + 10, 17));
+        }
+    }
+    memcpy(s_times.times, e->times, sizeof(e->times));
+    memcpy(s_scores.magic, "GEIF", 4);
+    s_scores.version = 1;
 }
 
 static void scoresWrite(void)
 {
-    s32 b;
+    EepScores *e = (EepScores *)s_eep;
+    u32 best, t;
+    s32 i;
 
-    if (joyGamePakProbe() != EEP_16K)
+    if (!s_eepOk)
     {
         return;
     }
-    for (b = 0; b < (s32)(sizeof(s_scores) / 8); b++)
+    bzero(s_eep, sizeof(s_eep));
+    memcpy(e->magic, "GES1", 4);
+    for (i = 0; i < LEVELS * DIFFS; i++)
     {
-        if (memcmp((u8 *)&s_scores + b * 8, &s_shadow[b], 8) != 0)
+        best = s_scores.best[i / DIFFS][i % DIFFS];
+        if (best != 0)
         {
-            memcpy(&s_shadow[b], (u8 *)&s_scores + b * 8, 8);
-            joyGamePakLongWrite(EEP_BLOCK + b, (u8 *)&s_shadow[b], 8);
+            t = 0xFFFFF - (best & 0xFFFFF);
+            bitsPut(e->scores, i * SCORE_BITS, 10, best >> 20);
+            bitsPut(e->scores, i * SCORE_BITS + 10, 17, t > TIME_MAX ? TIME_MAX : t);
+        }
+    }
+    memcpy(e->times, s_times.times, sizeof(e->times));
+    for (i = 0; i < (s32)EEP_BLOCKS; i++)
+    {
+        if (s_eep[i] != s_shadow[i])
+        {
+            s_shadow[i] = s_eep[i];
+            joyGamePakLongWrite(EEP_SCORES + i, (u8 *)&s_shadow[i], 8);
         }
     }
 }
@@ -210,6 +296,43 @@ static void scoresLoad(void)
         s_scores.version = 1;
     }
 }
+
+#ifdef STEALTH_EEPROM
+
+save_data *stealthTimes(void)
+{
+    scoresLoad();
+    return &s_times;
+}
+
+void stealthFoldersRead(save_data *saves)
+{
+    u64 buf[EEP_FOLDER_SIZE / 8];
+    s32 i;
+
+    for (i = 0; i < 5; i++)
+    {
+        joyGamePakLongRead(EEP_FOLDERS + i * (EEP_FOLDER_SIZE / 8), (u8 *)buf, sizeof(buf));
+        bzero(&saves[i], sizeof(save_data));
+        memcpy(&saves[i], buf, sizeof(buf));
+    }
+}
+
+/* the folder, then its new time if it has one */
+void stealthFolderWrite(save_data *save, s32 slot)
+{
+    s32 head = (s32)(save->times - (u8 *)save);
+    u64 buf[EEP_FOLDER_SIZE / 8];
+
+    bzero(save->times, sizeof(save_data) - head);
+    fileGenerateCRC(&save->completion_bitflags, (u8 *)(save + 1), save);
+    memcpy(buf, save, sizeof(buf));
+    joyGamePakLongWrite(EEP_FOLDERS + slot * (EEP_FOLDER_SIZE / 8), (u8 *)buf, sizeof(buf));
+    scoresLoad();
+    scoresWrite();
+}
+
+#endif
 
 /* ------------------------------------------------------------ who sees Bond */
 

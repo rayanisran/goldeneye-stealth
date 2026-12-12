@@ -33,7 +33,7 @@ bash stealth/linux.sh path/to/your-rom.z64
 
 That makes both versions:
 
-- **N64**: `GoldenEye Stealth.z64`, ready for a flash cart. Scores are saved in its 16K EEPROM.
+- **N64**: `GoldenEye Stealth.z64`, ready for a flash cart. Scores are saved on the cart, like the original game's.
 - **PC**: start it with `./build-pc/ge007.x86_64`.
 
 Add `n64` or `pc` at the end to build only one. If something is missing, it tells you what to install.

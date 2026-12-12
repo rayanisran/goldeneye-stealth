@@ -3,7 +3,7 @@
 #   bash stealth/build_n64.sh BASEROM.z64 OUT.z64
 #
 # The original decomp + the randomizer's game.patch (no seed, so the randomizer
-# stays off; it brings the 16K EEPROM support and the 1.2 default controls)
+# stays off; it brings the 1.2 default controls)
 # + stealth.c and its hooks. Needs what randomizer/n64/build_base.sh
 # needs, and that script run once (it sets up ~/ge-n64: compiler and assets).
 set -e
