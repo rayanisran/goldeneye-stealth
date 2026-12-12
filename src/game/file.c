@@ -3,6 +3,9 @@
 #include "file2.h"
 #include "front.h"
 #include "rando.h"
+#ifdef GE_INFILTRATION
+#include "infiltration.h"
+#endif
 #ifdef PORT
 #include <stdlib.h>
 #endif
@@ -78,6 +81,9 @@ void end_of_mission_briefing(void)
 #ifdef GE_RANDOMIZER
     /* Randomizer progress is kept in its own save. Beating the last level
      * Cradle was waiting on plays the "new cheat unlocked" fanfare. */
+#ifdef GE_INFILTRATION
+    infilStageCompleted();
+#endif
     if (-1 < briefingpage && randoStageCompleted(mission_folder_setup_entries[briefingpage].mission_num))
     {
         g_NewCheatUnlocked = TRUE;

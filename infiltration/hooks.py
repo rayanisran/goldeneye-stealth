@@ -1,0 +1,98 @@
+"""Puts Infiltration's calls into the game's source (src/game/*.c).
+
+The PC port and the original decomp (the N64 ROM) have the same code around
+every place, so one script serves both trees. Both already carry the
+randomizer's hooks, which some of these sit beside.
+
+    python infiltration/hooks.py TREE [--n64]
+"""
+import re
+import sys
+from pathlib import Path
+
+ON, OFF = "#ifdef GE_INFILTRATION\n", "#endif\n"
+
+
+def after(anchor, code):
+    return anchor, lambda m: m.group(0) + ON + code + OFF
+
+
+def before(anchor, code):
+    return anchor, lambda m: ON + code + OFF + m.group(0)
+
+
+def line(text):
+    return r"^" + re.escape(text) + r"[^\n]*\n"
+
+
+INCLUDE = after(line('#include "rando.h"'), '#include "infiltration.h"\n')
+
+HOOKS = {
+    "lv.c": [
+        INCLUDE,
+        after(line("    randoStageLoad(stage);"), "    infilStageLoad(stage);\n"),
+        after(line("    randoTick();"), "    infilTick();\n"),
+        after(line("    gDPSetScissor(DL++, G_SC_NON_INTERLACE, 0, 0, viGetX(), viGetY());"),
+              "    DL = infilRender(DL);\n"),
+    ],
+    "file.c": [
+        INCLUDE,
+        before(line("    if (-1 < briefingpage && randoStageCompleted("), "    infilStageCompleted();\n"),
+    ],
+    "file2.c": [
+        INCLUDE,
+        before(line("        if (randoStageStatus(levelid, difficulty, &randostatus))"),
+               "        return infilStageStatus(levelid, difficulty);   /* every level is open */\n"),
+    ],
+    "objective_status.c": [
+        INCLUDE,
+        after(r"^    int objective;\n(?=\s*\n    for \(objective = 0; objective < objectiveGetCount)",
+              "    if (infilDetected())\n    {\n        return FALSE;   /* the points ran out */\n    }\n"),
+    ],
+    "propobj.c": [
+        INCLUDE,
+        before(line("\t\t\t\t\tbottom_pad->timer += g_ClockTimer;"), "\t\t\t\t\tinfilSeen(INFIL_BY_CAMERA);\n"),
+        after(r"playerProp2->pos\.f\[1\]\) != 0\)\)[^\n]*\n\s*\{\n\s*obj->flags \|= PROPFLAG_INMOTION;\n",
+              "\t\t\t\t\t\t\tinfilSeen(INFIL_BY_TURRET);\n"),
+    ],
+    "front.c": [
+        INCLUDE,
+        after(line("        num = DIFFICULTY_00;"), "        num = DIFFICULTY_007;\n"),
+        before(line("    if (mission_failed_or_aborted || g_isBondKIA)"),
+               "    if (infilDetected())\n    {\n        return 0;\n    }\n"),
+        before(line("    else if (mission_failed_or_aborted)"),
+               "    else if (infilDetected())\n    {\n        text = (char *)\" DETECTED\\n\";\n"
+               "        phi_v1 = 0x78000000 | 0xFF;\n    }\n"),
+        before(line("    text = langGet(getStringID(LTITLE, TITLE_STR_105_TIME));"),
+               "    DL = infilReportRender(DL);\n"),
+        before(r"^    /\*\*\n     \* Draw the checkmark for completed difficulties\.\n",
+               "    DL = infilDifficultyRender(DL, mission_folder_setup_entries[briefingpage].mission_num);\n"),
+    ],
+}
+
+
+def main():
+    tree = Path(sys.argv[1])
+    for name, hooks in HOOKS.items():
+        path = tree / "src/game" / name
+        raw = path.read_bytes()
+        crlf = b"\r\n" in raw
+        src = raw.decode("utf-8", "surrogateescape").replace("\r\n", "\n")
+        if "GE_INFILTRATION" in src:
+            sys.exit(f"{path}: already hooked")
+        for anchor, put in hooks:
+            src, n = re.subn(anchor, put, src, flags=re.M)
+            if n != 1:
+                sys.exit(f"{path}: {n} places match {anchor!r}, want 1")
+        path.write_bytes(src.replace("\n", "\r\n" if crlf else "\n").encode("utf-8", "surrogateescape"))
+    if "--n64" in sys.argv:
+        for sec in ("text", "data", "rodata", "bss"):
+            path = tree / f"ld/game.{sec}.ld.inc"
+            src = path.read_text()
+            anchor = f"      build/OUTCODE/src/game/rando.o (.{sec});\n"
+            assert src.count(anchor) == 1, path
+            path.write_text(src.replace(anchor, anchor + anchor.replace("rando.o", "infiltration.o")), newline="\n")
+    print("hooks in place")
+
+
+main()

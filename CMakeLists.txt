@@ -225,6 +225,12 @@ if(GE_RANDOMIZER)
   add_definitions(-DGE_RANDOMIZER=1)
 endif()
 
+# Infiltration mode (src/game/infiltration.c): 1000 stealth points on every level.
+option(GE_INFILTRATION "Build the Infiltration game mode" ON)
+if(GE_INFILTRATION)
+  add_definitions(-DGE_INFILTRATION=1)
+endif()
+
 # The decomp is big-endian N64 code with unaligned accesses; these flags are
 # required to compile it cleanly on a little-endian host (same as the PD port).
 add_compile_options(

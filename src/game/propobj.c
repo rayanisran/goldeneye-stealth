@@ -64,6 +64,9 @@
 #include "drawdistgameplay.h"
 #endif
 #include "rando.h"
+#ifdef GE_INFILTRATION
+#include "infiltration.h"
+#endif
 
 
 #if defined(VERSION_JP) || defined(VERSION_EU)
@@ -5189,6 +5192,9 @@ s32 objTick(struct PropRecord *prop)
 				bondviewUpdateGuardTankFlagsRelated(playerProp, 0);
 				if (stanTestLineUnobstructed(&sp4F0, prop->pos.f[0], prop->pos.f[2], playerProp->pos.f[0], playerProp->pos.f[2], 0x1B, 100.0f, 100.0f, 0.0f, 1.0f) != 0)
 				{
+#ifdef GE_INFILTRATION
+					infilSeen(INFIL_BY_CAMERA);
+#endif
 					bottom_pad->timer += g_ClockTimer;
 					if (bottom_pad->timer >= ((s32) (CCTV_ALARM_FRAMES * F_80030B14)))
 					{
@@ -5361,6 +5367,9 @@ s32 objTick(struct PropRecord *prop)
 						if ((((sp494 <= poAGun->unk88) && (poAGun->unk8C <= sp494)) && (stanTestLineUnobstructed(&collisionTile, prop->pos.f[0], prop->pos.f[2], playerProp2->pos.f[0], playerProp2->pos.f[2], 0x1B, prop->pos.f[1], prop->pos.f[1], playerProp2->pos.f[1], playerProp2->pos.f[1]) != 0)) && ((collisionTile) == playerProp2->stan))
 						{
 							obj->flags |= PROPFLAG_INMOTION;
+#ifdef GE_INFILTRATION
+							infilSeen(INFIL_BY_TURRET);
+#endif
 							hasLineOfSight = 1;
 							sp4D8 = playerYaw;
 							targetPitch = playerPitch;

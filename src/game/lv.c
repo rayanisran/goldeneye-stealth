@@ -65,6 +65,9 @@
 #include "frametiming.h"
 #include "chr.h"
 #include "rando.h"
+#ifdef GE_INFILTRATION
+#include "infiltration.h"
+#endif
 
 // bss
 //CODE.bss:8008C260
@@ -325,6 +328,9 @@ void lvlStageLoad(s32 stage)
 
 #ifdef GE_RANDOMIZER
     randoStageLoad(stage);
+#ifdef GE_INFILTRATION
+    infilStageLoad(stage);
+#endif
 #endif
 
     // this if block pushes where g_CurrentStageToLoad gets loaded to the
@@ -402,6 +408,20 @@ void lvlStageLoad(s32 stage)
          * Not compiled without PORT; no effect unless the env var is set. */
         {
             const char *sm = getenv("GE_STARTMENU");
+#ifdef GE_INFILTRATION
+            /* test: GE_STARTMENU_ONCE=1 uses it at boot only, so a level ends on its report */
+            static s32 smUsed;
+
+            if (sm && *sm && getenv("GE_STARTMENU_ONCE"))
+            {
+                if (smUsed)
+                {
+                    sm = NULL;
+                }
+                smUsed = TRUE;
+                is_first_time_on_main_menu = FALSE;
+            }
+#endif
             /* D416 harness: GE_STARTMP="<players>[,<mpStageIdx>[,<scenario>]]" starts a local
              * multiplayer match with the menu's own default options (what
              * MP options -> START does), so split-screen can be tested with no
@@ -951,6 +971,9 @@ Gfx* lvlRender(Gfx* DL)
     DL = randoMirrorEnd(DL);
 #endif
     gDPSetScissor(DL++, G_SC_NON_INTERLACE, 0, 0, viGetX(), viGetY());
+#ifdef GE_INFILTRATION
+    DL = infilRender(DL);
+#endif
 
     return DL;
 }
@@ -1097,6 +1120,9 @@ void lvlManageMpGame(void)
 
 #ifdef GE_RANDOMIZER
     randoTick();
+#ifdef GE_INFILTRATION
+    infilTick();
+#endif
 #endif
 
     if (g_ControlsLockedFlag != 0)

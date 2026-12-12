@@ -8,6 +8,9 @@
 #include "str.h"
 #include "bondview.h"
 #include "rando.h"
+#ifdef GE_INFILTRATION
+#include "infiltration.h"
+#endif
 #ifdef PORT
 #include <stdlib.h>
 /* set by bossReturnTitleStage so the (per-frame-polled) objective logs only
@@ -335,6 +338,12 @@ bool objectiveIsAllComplete(void)
     DIFFICULTY objdiff;
     DIFFICULTY curdiff;
     int objective;
+#ifdef GE_INFILTRATION
+    if (infilDetected())
+    {
+        return FALSE;   /* the points ran out */
+    }
+#endif
     
     for (objective = 0; objective < objectiveGetCount(); objective++)
     {

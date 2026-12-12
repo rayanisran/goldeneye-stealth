@@ -54,6 +54,9 @@
 #endif
 #ifdef GE_RANDOMIZER
 #include "rando.h"
+#ifdef GE_INFILTRATION
+#include "infiltration.h"
+#endif
 #endif
 
 
@@ -3161,6 +3164,9 @@ s32 get_highest_unlocked_difficulty_for_level(s32 arg0)
     if (mission_folder_setup_entries[pull_and_display_text_for_folder_a0(arg0)].stage_id >= 0)
     {
         num = DIFFICULTY_00;
+#ifdef GE_INFILTRATION
+        num = DIFFICULTY_007;
+#endif
         if (fileIs007ModeUnlocked(selected_folder_num) || get_debug_007_unlock_flag())
         {
             num = DIFFICULTY_007;
@@ -3847,6 +3853,9 @@ Gfx *constructor_menu08_difficulty(Gfx *DL)
 
     DL = frontAddPreviousTabText(DL);
 
+#ifdef GE_INFILTRATION
+    DL = infilDifficultyRender(DL, mission_folder_setup_entries[briefingpage].mission_num);
+#endif
     /**
      * Draw the checkmark for completed difficulties.
     */
@@ -7170,6 +7179,12 @@ s32 frontCompleteAllObjectivesAliveSuccess(void)
 {
     s32 i;
 
+#ifdef GE_INFILTRATION
+    if (infilDetected())
+    {
+        return 0;
+    }
+#endif
     if (mission_failed_or_aborted || g_isBondKIA)
     {
         return 0;
@@ -7230,6 +7245,13 @@ Gfx * constructor_menu0C_missionfailed(Gfx *DL)
         text = langGet(getStringID(LTITLE, TITLE_STR_100_KIA)); // KILLED IN ACTION*
         phi_v1 = 0x78000000 | 0xFF;
     }
+#ifdef GE_INFILTRATION
+    else if (infilDetected())
+    {
+        text = (char *)" DETECTED\n";
+        phi_v1 = 0x78000000 | 0xFF;
+    }
+#endif
     else if (mission_failed_or_aborted)
     {
         text = langGet(getStringID(LTITLE, TITLE_STR_101_ABORTED)); // ABORTED*
@@ -7462,6 +7484,9 @@ Gfx *constructor_menu0D_missioncomplete(Gfx *DL)
     y2 = 0;
     textMeasure(&y2, &x2, text, ptrFontZurichBoldChars, ptrFontZurichBold, 0);
 
+#ifdef GE_INFILTRATION
+    DL = infilReportRender(DL);
+#endif
     text = langGet(getStringID(LTITLE, TITLE_STR_105_TIME)); //Time:*
     x = 0x37;
     y = 0xA7;

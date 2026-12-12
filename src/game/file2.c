@@ -9,6 +9,9 @@
 #include "front.h"
 #include "cheat.h"
 #include "rando.h"
+#ifdef GE_INFILTRATION
+#include "infiltration.h"
+#endif
 
 #ifdef PORT
 /* GE_SAVELOG=1: trace the campaign-unlock -> EEPROM write/validate chain
@@ -697,6 +700,9 @@ STAGESTATUS fileIsStageUnlockedAtDifficulty(s32 foldernum, LEVEL_SOLO_SEQUENCE l
     {
         s32 randostatus;
 
+#ifdef GE_INFILTRATION
+        return infilStageStatus(levelid, difficulty);   /* every level is open */
+#endif
         if (randoStageStatus(levelid, difficulty, &randostatus))
         {
             return randostatus;
