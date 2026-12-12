@@ -36,7 +36,7 @@ void stealthStageCompleted(void);
 s32  stealthStageStatus(s32 levelid, s32 difficulty);
 
 /* front.c: the score on the statistics page, and each difficulty's best. */
-Gfx *stealthReportRender(Gfx *gdl);
+Gfx *stealthReportRender(Gfx *gdl, s32 bestY);
 Gfx *stealthDifficultyRender(Gfx *gdl, s32 levelid);
 
 #endif /* GE_STEALTH */

@@ -68,7 +68,8 @@ HOOKS = {
                "    else if (stealthDetected())\n    {\n        text = (char *)\" DETECTED\\n\";\n"
                "        phi_v1 = 0x78000000 | 0xFF;\n    }\n"),
         before(line("    text = langGet(getStringID(LTITLE, TITLE_STR_105_TIME));"),
-               "    DL = stealthReportRender(DL);\n"),
+               "    DL = stealthReportRender(DL, y2 + 0xA9);\n"),
+        after(line("    targettime = solo_target_time_array["), "    targettime = 0;   /* no Target row */\n"),
         without(r"^    if \(g_NewCheatUnlocked\) \{\n(?:        [^\n]*\n)+    \}\n"),   # "[New Cheat Available]"
         before(r"^    /\*\*\n     \* Draw the checkmark for completed difficulties\.\n",
                "    DL = stealthDifficultyRender(DL, mission_folder_setup_entries[briefingpage].mission_num);\n"),

@@ -768,7 +768,8 @@ static Gfx *trophy(Gfx *gdl, s32 x, s32 y, s32 points)
     return microcode_constructor(gdl);      /* back to the text's own setup */
 }
 
-Gfx *stealthReportRender(Gfx *gdl)
+/* Stealth beside Time, Best beside Best Time (bestY) */
+Gfx *stealthReportRender(Gfx *gdl, s32 bestY)
 {
     static char line[48];
     u32 best;
@@ -777,22 +778,22 @@ Gfx *stealthReportRender(Gfx *gdl)
     {
         return gdl;
     }
-    /* Best shares the Time row: hooks.py takes out the "[New Cheat Available]" that was there */
     best = s_scores.best[s_resLevel][s_resDiff];
-    gdl = text(gdl, 0xE2, 0x99, "Stealth:", 0x000000FF);
+    gdl = text(gdl, 0xD2, 0xA7, "Stealth:", 0x000000FF);
     line[0] = '\0';
     putNum(line, s_resPoints);
-    gdl = text(gdl, 0x116, 0x99, line, 0x000000FF);
-    gdl = trophy(gdl, 0x137, 0x97, s_resPoints);
+    gdl = text(gdl, 0x106, 0xA7, line, 0x000000FF);
+    gdl = trophy(gdl, 0x128, 0xA5, s_resPoints);
     if (best != 0)
     {
-        gdl = text(gdl, 0xE2, 0xA7, "Best:", 0x000000FF);
+        gdl = text(gdl, 0xD2, bestY, "Best:", 0x000000FF);
         line[0] = '\0';
         putNum(line, scorePoints(best));
-        gdl = text(gdl, 0x116, 0xA7, line, 0x000000FF);
+        gdl = text(gdl, 0x106, bestY, line, 0x000000FF);
+        gdl = trophy(gdl, 0x128, bestY - 2, scorePoints(best));
         if (s_resBest)
         {
-            gdl = text(gdl, 0x138, 0xA7, "New best", 0xA00000FF);
+            gdl = text(gdl, 0x13B, bestY, "New best", 0xA00000FF);
         }
     }
     return gdl;

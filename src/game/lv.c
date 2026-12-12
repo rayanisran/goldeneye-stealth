@@ -418,6 +418,12 @@ void lvlStageLoad(s32 stage)
                 {
                     sm = NULL;
                 }
+                else
+                {
+                    extern void fileValidateSaves(void);
+
+                    fileValidateSaves();    /* the skipped legal screen does this */
+                }
                 smUsed = TRUE;
                 is_first_time_on_main_menu = FALSE;
             }

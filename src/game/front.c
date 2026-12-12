@@ -7485,7 +7485,7 @@ Gfx *constructor_menu0D_missioncomplete(Gfx *DL)
     textMeasure(&y2, &x2, text, ptrFontZurichBoldChars, ptrFontZurichBold, 0);
 
 #ifdef GE_STEALTH
-    DL = stealthReportRender(DL);
+    DL = stealthReportRender(DL, y2 + 0xA9);
 #endif
     text = langGet(getStringID(LTITLE, TITLE_STR_105_TIME)); //Time:*
     x = 0x37;
@@ -7512,6 +7512,9 @@ Gfx *constructor_menu0D_missioncomplete(Gfx *DL)
     missiontime = missiontimer / 60;
     stagename[0] = '\0';
     targettime = solo_target_time_array[mission_folder_setup_entries[briefingpage].mission_num][difficulty];
+#ifdef GE_STEALTH
+    targettime = 0;   /* no Target row */
+#endif
     sprintf(stagename, "%02d:%02d", missiontime / 60, missiontime % 60);
     x = 0x82;
     y = 0xA7;
