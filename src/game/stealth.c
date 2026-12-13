@@ -221,12 +221,16 @@ static void scoresRead(void)
     EepScores *e = (EepScores *)s_eep;
     s32 i, points;
 
-    s_eepOk = joyGamePakProbe() != 0;
+    /* one bad answer must not cost the scores: the next save would write over them */
+    for (i = 0; i < 8 && !s_eepOk; i++)
+    {
+        s_eepOk = joyGamePakProbe() != 0
+            && joyGamePakLongRead(EEP_SCORES, (u8 *)s_shadow, sizeof(s_shadow)) == 0;
+    }
     if (!s_eepOk)
     {
         return;                 /* no chip: kept until power-off */
     }
-    joyGamePakLongRead(EEP_SCORES, (u8 *)s_shadow, sizeof(s_shadow));
     memcpy(s_eep, s_shadow, sizeof(s_eep));
     if (memcmp(e->magic, "GES1", 4) != 0)
     {
@@ -273,8 +277,11 @@ static void scoresWrite(void)
     {
         if (s_eep[i] != s_shadow[i])
         {
-            s_shadow[i] = s_eep[i];
-            joyGamePakLongWrite(EEP_SCORES + i, (u8 *)&s_shadow[i], 8);
+            /* a failed write leaves the shadow as it was: the next save tries again */
+            if (joyGamePakLongWrite(EEP_SCORES + i, (u8 *)&s_eep[i], 8) == 0)
+            {
+                s_shadow[i] = s_eep[i];
+            }
         }
     }
 }
